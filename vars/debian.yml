@@ -27,14 +27,23 @@ _rabbitmq_repo:
     architectures: "{{ rabbitmq_architecture_mapping.get(ansible_facts['architecture']) }}"
     state: "{{ (rabbitmq_install_method == 'external_repo') | ternary('present', 'absent') }}"
 
-_rabbitmq_erlang_repo_url: >-
+_rabbitmq_erlang_repo_url_amd64: >-
   https://deb1.rabbitmq.com/rabbitmq-erlang/{{ ansible_facts['distribution'] | lower }}/{{ ansible_facts['distribution_release'] | lower }}
   https://deb2.rabbitmq.com/rabbitmq-erlang/{{ ansible_facts['distribution'] | lower }}/{{ ansible_facts['distribution_release'] | lower }}
+_rabbitmq_erlang_repo_url_arm64: >-
+  http://ppa.launchpad.net/rabbitmq/rabbitmq-erlang-26/ubuntu
+
+_rabbitmq_erlang_repo_url: "{{ (ansible_facts['architecture'] == 'aarch64') | ternary(_rabbitmq_erlang_repo_url_arm64, _rabbitmq_erlang_repo_url_amd64) }}"
+
+# Erlang repo signed_by - architecture-specific
+_rabbitmq_erlang_repo_signed_by_amd64: "{{ lookup('file', 'gpg/6026DFCA') }}"
+_rabbitmq_erlang_repo_signed_by_arm64: "{{ lookup('file', 'gpg/57EBB1CC') }}"
+
 _rabbitmq_erlang_repo:
   - name: "els_erlang"
     suites: "{{ ansible_facts['distribution_release'] | lower }}"
     uris: "{{ rabbitmq_erlang_repo_url }}"
-    signed_by: "{{ lookup('file', 'gpg/6026DFCA') }}"
+    signed_by: "{{ (ansible_facts['architecture'] == 'aarch64') | ternary(_rabbitmq_erlang_repo_signed_by_arm64, _rabbitmq_erlang_repo_signed_by_amd64) }}"
     components: main
     architectures: "{{ rabbitmq_architecture_mapping.get(ansible_facts['architecture']) }}"
     state: "{{ (rabbitmq_erlang_install_method == 'external_repo') | ternary('present', 'absent') }}"
